@@ -1,8 +1,6 @@
 package com.github.michalskocz.alchemy;
 
 import com.github.michalskocz.alchemy.db.Ingridience;
-import com.github.michalskocz.alchemy.db.IngridienceSummary;
-import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.panache.common.Sort;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -14,10 +12,13 @@ import java.awt.*;
 
 @Path("/api/ingr")
 public class IngridienceResources {
+    private record IngridienceSummary(Long id, String name, String description) { }
+
+
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     public Response getAll() {
-        PanacheQuery<IngridienceSummary> query = Ingridience.findAll(Sort.by("name"))
+        var query = Ingridience.findAll(Sort.by("name"))
                 .project(IngridienceSummary.class);
 
 

@@ -1,4 +1,6 @@
-const get_ingridience = async () => {
+const gridState = {};
+
+const getIngredients = async () => {
   const response = await fetch("/api/ingr");
 
   if (!response.ok) {
@@ -8,14 +10,14 @@ const get_ingridience = async () => {
   return await response.json();
 };
 
-const render_side = async () => {
+const renderSidebar = async () => {
   const sidebar = document.getElementById("sidebar");
   if (!sidebar) return;
 
   sidebar.innerHTML = "<p>Loading ingredients...</p>";
 
   try {
-    const ingredients = await get_ingridience();
+    const ingredients = await getIngredients();
     sidebar.innerHTML = "";
 
     if (!Array.isArray(ingredients) || ingredients.length === 0) {
@@ -32,13 +34,13 @@ const render_side = async () => {
       card.dataset.id = item.id;
       card.title = item.description ?? "";
 
-      const name_el = document.createElement("strong");
-      name_el.textContent = item.name;
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = item.name;
 
-      const desc_el = document.createElement("small");
-      desc_el.textContent = item.description ?? "";
+      const descEl = document.createElement("small");
+      descEl.textContent = item.description ?? "";
 
-      card.append(name_el, desc_el);
+      card.append(nameEl, descEl);
 
       card.addEventListener("dragstart", (e) => {
         e.dataTransfer.setData(
@@ -47,8 +49,8 @@ const render_side = async () => {
             id: item.id,
             name: item.name,
           })
-          );
-          card.classList.add("dragging");
+        );
+        card.classList.add("dragging");
       });
 
       card.addEventListener("dragend", () => {
@@ -90,10 +92,79 @@ const setupGridDrop = () => {
       slot.dataset.ingredientId = ingredient.id;
       gridState[slot.id] = ingredient.id;
     });
+
+    slot.addEventListener("click", () => {
+      slot.textContent = "";
+      delete slot.dataset.ingredientId;
+      delete gridState[slot.id];
+    });
+  });
+};
+
+const clearGrid = () => {
+  const slots = document.querySelectorAll(".main-grid .element");
+  slots.forEach((slot) => {
+    slot.textContent = "";
+    delete slot.dataset.ingredientId;
+  });
+  Object.keys(gridState).forEach((key) => delete gridState[key]);
+};
+
+const setupSubmit = () => {
+  const submitBtn = document.getElementById("submit-btn");
+  const clearBtn = document.getElementById("clear-btn");
+  const resultBox = document.getElementById("result");
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      clearGrid();
+      if (resultBox) resultBox.innerHTML = "";
+    });
+  }
+
+  if (!submitBtn) return;
+
+  submitBtn.addEventListener("click", async () => {
+    const ids = Object.values(gridState).filter((id) => id !== undefined && id !== null);
+
+    if (ids.length === 0) {
+      if (resultBox) resultBox.textContent = "Select at least one ingredient.";
+      return;
+    }
+
+    const idsParam = ids.join(";");
+
+    try {
+      const response = await fetch(`/api/recepe/${encodeURIComponent(idsParam)}`);
+
+      if (response.status === 404) {
+        if (resultBox) resultBox.textContent = "Nothing was created from these ingredients.";
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const recipes = await response.json();
+      if (resultBox) {
+        if (Array.isArray(recipes) && recipes.length > 0) {
+          resultBox.innerHTML = recipes
+            .map((r) => `<strong>${r.title ?? ""}</strong>: ${r.description ?? ""}`)
+            .join("<br>");
+        } else {
+          resultBox.textContent = "No matching recipe found.";
+        }
+      }
+    } catch (e) {
+      console.error("Failed to validate recipe:", e);
+      if (resultBox) resultBox.textContent = `Connection error: ${e.message}`;
+    }
   });
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  render_side();
+  renderSidebar();
   setupGridDrop();
+  setupSubmit();
 });
