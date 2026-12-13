@@ -10,4 +10,4 @@ Task:
 docker-compose --env-file .env.example build --no-cache alchemy
 docker-compose --env-file .env.example up -d
 ```
-Site will be acesilbe at `http://localhost:8080`. Modify .env.example for your use.
+Site will be acesilbe at `http://localhost:8080/static`. Modify .env.example for your use.
