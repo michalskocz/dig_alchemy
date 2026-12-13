@@ -1,7 +1,3 @@
-
-# ==========================================
-# STAGE 1 - BUILD
-# ==========================================
 FROM registry.access.redhat.com/ubi9/openjdk-25:1.24 AS builder
 
 ENV LANGUAGE='en_US:en'
@@ -20,9 +16,6 @@ USER 185
 RUN ./gradlew build --no-daemon
 
 
-# ==========================================
-# STAGE 2 - RUNTIME
-# ==========================================
 FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24
 
 ENV LANGUAGE='en_US:en'
